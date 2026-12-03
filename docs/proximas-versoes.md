@@ -522,6 +522,46 @@ para um problema que talvez nem exista mais.
 
 ---
 
+## Aceitar o CNPJ alfanumérico (letras e números)
+
+- **O quê** — aceitar como documento do pagador o CNPJ alfanumérico da
+  Receita Federal (IN RFB 2.229/2024, em vigor desde julho de 2026): as
+  12 primeiras posições aceitam letras e dígitos, os 2 verificadores
+  seguem numéricos, e cada caractere entra no módulo 11 como o código
+  ASCII menos 48. Hoje o Checkout só trabalha com dígitos: a pop-up
+  manda `documento.replace(/\D/g, '')` (`public/js/app.js`),
+  `cnpjValido`/`documentoValido` (`src/utils/validadores.js`) tiram as
+  letras antes de contar, e o token `renovar` (`API.md` §7.3) é
+  conferido contra esse documento só com dígitos.
+- **Por que** — empresa aberta de julho de 2026 em diante pode ter CNPJ
+  com letra, e para ela o Checkout recusa o documento ou, pior, grava um
+  documento truncado que vira **outra chave** (`planoId` + `documento`,
+  `API.md` §4.3.4): consulta, cancelamento e troca de cartão erram a
+  assinatura. O MostrAí já valida o CNPJ alfanumérico no cadastro e, por
+  causa deste limite, **trava o cartão no Marketplace** para a loja com
+  letra no documento (função `documentoComLetra`, no módulo de checkout
+  das lojas do repositório sancompany/MostrAi) — a trava sai quando isto
+  for construído.
+- **De onde veio** — 03/12/2026, revisão do PR sancompany/MostrAi#175
+  (assinatura das lojas do Marketplace no cartão). Achado pela revisão
+  automática do Codex e conferido no código dos dois lados.
+- **O que toca** — `validadores.js` (normalizar preservando letras em
+  maiúscula, com o módulo 11 em ASCII − 48), a pop-up (`app.js`), a
+  normalização da chave `documento` (RN-32: as duas grafias do mesmo
+  CNPJ têm de cair na mesma chave), o token `renovar` e a receita em
+  Node/PHP/Python do `API.md` §7.3, o expurgo (`expurgoService.js`
+  conta dígitos do documento) e o `API.md` (contrato que os contratantes
+  consomem — mudança só aditiva). **Antes do código, medir na Asaas**:
+  se `cpfCnpj` aceita letra em cliente, cobrança e assinatura, em
+  sandbox e em produção — sem isso, aceitar aqui só move a recusa para
+  dentro da pop-up, com o cartão já digitado.
+- **Quando vale a pena** — **quando a Asaas aceitar o CNPJ com letra,
+  ou no primeiro contratante com pagador que tenha um.** É alteração
+  regulatória, que é um dos motivos que reabrem a V1 (`CLAUDE.md`,
+  "Reabrir a V1"), e passa pela Estação 1 como as outras.
+
+---
+
 ## Dois monitores de queda — a receita pronta, se a decisão mudar
 
 - **O quê** — um monitor externo (pega queda total da plataforma) e um
